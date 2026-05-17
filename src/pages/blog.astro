@@ -1,0 +1,140 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const allPosts = await Astro.glob('../content/blog/*.md');
+const sortedPosts = allPosts.sort(
+  (a, b) => new Date(b.frontmatter.date).getTime() - new Date(a.frontmatter.date).getTime()
+);
+
+// Collect all unique tags and categories
+const allTags = [...new Set(sortedPosts.flatMap((p) => p.frontmatter.tags))] as string[];
+const allCategories = [...new Set(sortedPosts.map((p) => p.frontmatter.category))] as string[];
+
+const selectedTag = Astro.url.searchParams.get("tag") || "";
+const posts = selectedTag
+  ? sortedPosts.filter((p) => (p.frontmatter.tags as string[]).includes(selectedTag))
+  : sortedPosts;
+---
+
+<BaseLayout
+  title="博客"
+  description="理财有方博客——分享价值投资、指数基金、资产配置、财务规划等投资理财知识与实战经验。"
+>
+  <section class="hero">
+    <h1>
+      <span class="line1">文章列表</span>
+      <span class="line2">BLOG</span>
+    </h1>
+    <p>投资理财知识库 · 陪你慢慢变富</p>
+  </section>
+
+  <div class="section">
+    <!-- Tag filters -->
+    <div class="filters">
+      <a href="/blog" class:list={["filter-tag", { active: !selectedTag }]}>全部</a>
+      {allTags.map((tag) => (
+        <a
+          href={`/blog?tag=${tag}`}
+          class:list={["filter-tag", { active: selectedTag === tag }]}
+        >
+          {tag}
+        </a>
+      ))}
+    </div>
+
+    <!-- Category filters -->
+    <div class="filters categories">
+      {allCategories.map((cat) => (
+        <span class="cat-badge">{cat}</span>
+      ))}
+    </div>
+
+    <div class="blog-list">
+      {posts.map((post) => (
+        <a href={`/blog/${post.file.split('/').pop()?.replace('.md', '')}`} class="blog-card">
+          <h3>{post.frontmatter.title}</h3>
+          <p>{post.frontmatter.description}</p>
+          <div class="meta">
+            {new Date(post.frontmatter.date).toLocaleDateString("zh-CN")} &middot; {post.frontmatter.category}
+          </div>
+          <div class="card-tags">
+            {post.frontmatter.tags.map((t: string) => <span>{t}</span>)}
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    text-align: center;
+    padding: 80px 20px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 107, 53, 0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: 3px; line-height: 1.2; position: relative; }
+  .hero h1 .line1 { display: block; color: #fff; }
+  .hero h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p { color: var(--text-muted); margin-top: 12px; position: relative; }
+
+  .section { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  .filters {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .filters.categories { margin-bottom: 32px; }
+  .filter-tag {
+    font-size: 0.78rem; color: var(--text-muted);
+    border: 1px solid var(--border); padding: 4px 14px;
+    letter-spacing: 1px; text-transform: uppercase;
+    text-decoration: none; transition: all 0.2s;
+  }
+  .filter-tag:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-tag.active {
+    border-color: var(--accent); color: var(--accent);
+    background: rgba(255, 107, 53, 0.1);
+  }
+  .cat-badge {
+    font-size: 0.72rem; color: var(--accent2);
+    background: rgba(247, 201, 72, 0.08);
+    padding: 3px 12px;
+  }
+
+  .blog-list { display: flex; flex-direction: column; gap: 12px; }
+  .blog-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 24px 28px; transition: border-color 0.2s, background 0.2s;
+    display: block; text-decoration: none;
+  }
+  .blog-card:hover { border-color: var(--accent); background: #1d1d1d; }
+  .blog-card h3 { font-size: 1.1rem; margin-bottom: 6px; color: #fff; }
+  .blog-card p  { color: var(--text-muted); font-size: 0.9rem; }
+  .blog-card .meta {
+    font-size: 0.78rem; color: #555; margin-top: 8px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .blog-card .card-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .blog-card .card-tags span {
+    font-size: 0.72rem; color: var(--accent);
+    background: rgba(255, 107, 53, 0.1); padding: 2px 10px;
+  }
+
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 2.2rem; }
+  }
+</style>

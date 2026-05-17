@@ -1,0 +1,301 @@
+<div class="calc-section section">
+  <h2>复利投资计算器 / CALCULATOR</h2>
+  <p class="calc-intro">输入你的投资参数，看看复利的力量如何让你的财富随时间增长。</p>
+
+  <div class="calc-form">
+    <div class="field">
+      <label for="principal">初始本金 (¥)</label>
+      <input type="number" id="principal" value="100000" min="0" step="1000" />
+    </div>
+    <div class="field">
+      <label for="rate">年化收益率 (%)</label>
+      <input type="number" id="rate" value="8" min="0" max="100" step="0.1" />
+    </div>
+    <div class="field">
+      <label for="years">投资年限</label>
+      <input type="number" id="years" value="20" min="1" max="60" />
+    </div>
+    <div class="field">
+      <label for="monthly">每月定投金额 (¥)</label>
+      <input type="number" id="monthly" value="2000" min="0" step="500" />
+    </div>
+    <button id="calc-btn" class="btn">开始计算</button>
+  </div>
+
+  <div id="results" class="results" style="display:none;">
+    <div class="summary-cards">
+      <div class="sum-card">
+        <div class="sum-label">投入总本金</div>
+        <div class="sum-value" id="total-principal"></div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">投资收益</div>
+        <div class="sum-value accent" id="total-gain"></div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">最终资产</div>
+        <div class="sum-value accent2" id="final-value"></div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart"></canvas>
+    </div>
+    <div class="table-wrap">
+      <table id="data-table">
+        <thead>
+          <tr>
+            <th>年份</th>
+            <th>当年投入</th>
+            <th>累计本金</th>
+            <th>当年收益</th>
+            <th>年末资产</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<style>
+  .calc-section { max-width: 860px; margin: 0 auto; padding: 80px 20px; }
+  .calc-section h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-left: 16px;
+    border-left: 3px solid var(--accent);
+  }
+  .calc-intro { color: var(--text-muted); margin-bottom: 32px; padding-left: 16px; }
+
+  .calc-form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .field input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  #calc-btn {
+    grid-column: 1 / -1;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    justify-self: start;
+  }
+
+  .results { margin-top: 40px; }
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .sum-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    text-align: center;
+  }
+  .sum-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .sum-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .sum-value.accent  { color: var(--accent); }
+  .sum-value.accent2 { color: var(--accent2); }
+
+  .chart-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .chart-container canvas { width: 100% !important; max-height: 360px; }
+
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+  }
+  td { color: var(--text); }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  @media (max-width: 640px) {
+    .calc-form { grid-template-columns: 1fr; }
+    .summary-cards { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  function calculate() {
+    const P = parseFloat((document.getElementById('principal') as HTMLInputElement).value) || 0;
+    const r = (parseFloat((document.getElementById('rate') as HTMLInputElement).value) || 0) / 100;
+    const years = parseInt((document.getElementById('years') as HTMLInputElement).value) || 1;
+    const M = parseFloat((document.getElementById('monthly') as HTMLInputElement).value) || 0;
+
+    const data: Array<{ year: number; annualInvest: number; totalPrincipal: number; annualGain: number; balance: number }> = [];
+    let balance = P;
+    let totalPrincipal = P;
+    const monthlyRate = r / 12;
+
+    for (let y = 1; y <= years; y++) {
+      const yearStart = balance;
+      const annualInvest = M * 12;
+      for (let m = 0; m < 12; m++) {
+        balance = balance * (1 + monthlyRate) + M;
+      }
+      totalPrincipal += annualInvest;
+      const annualGain = balance - yearStart - annualInvest;
+      data.push({ year: y, annualInvest, totalPrincipal, annualGain, balance: Math.round(balance * 100) / 100 });
+    }
+
+    // Summary
+    const last = data[data.length - 1];
+    const totalGain = last.balance - last.totalPrincipal;
+    document.getElementById('total-principal')!.textContent = '¥ ' + last.totalPrincipal.toLocaleString();
+    document.getElementById('total-gain')!.textContent = '¥ ' + Math.round(totalGain).toLocaleString();
+    document.getElementById('final-value')!.textContent = '¥ ' + last.balance.toLocaleString();
+
+    // Table
+    const tbody = document.getElementById('table-body')!;
+    tbody.innerHTML = data.map(d => `
+      <tr>
+        <td>第 ${d.year} 年</td>
+        <td>¥ ${d.annualInvest.toLocaleString()}</td>
+        <td>¥ ${d.totalPrincipal.toLocaleString()}</td>
+        <td>¥ ${Math.round(d.annualGain).toLocaleString()}</td>
+        <td>¥ ${Math.round(d.balance).toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    // Chart
+    const canvas = document.getElementById('chart') as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    // Clear previous chart
+    const existing = canvas.parentElement!.querySelector('canvas');
+    if (existing && existing !== canvas) existing.remove();
+    canvas.style.display = 'block';
+
+    const W = canvas.parentElement!.clientWidth - 48;
+    const H = 320;
+    canvas.width = W * devicePixelRatio;
+    canvas.height = H * devicePixelRatio;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+
+    const maxVal = last.balance;
+    const pad = 40;
+    const chartW = W - pad - 20;
+    const chartH = H - pad - 20;
+
+    // Background grid
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 5; i++) {
+      const y = pad + (chartH / 5) * i;
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.lineTo(W - 20, y);
+      ctx.stroke();
+      ctx.fillStyle = '#666';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('¥' + Math.round(maxVal * (1 - i / 5)).toLocaleString(), pad - 6, y + 3);
+    }
+
+    // Principal line
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    data.forEach((d, i) => {
+      const x = pad + (chartW / (years - 1)) * i;
+      const y = pad + chartH - (d.totalPrincipal / maxVal) * chartH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Balance line
+    ctx.strokeStyle = '#ff6b35';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((d, i) => {
+      const x = pad + (chartW / (years - 1)) * i;
+      const y = pad + chartH - (d.balance / maxVal) * chartH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Dots on balance line
+    data.forEach((d, i) => {
+      const x = pad + (chartW / (years - 1)) * i;
+      const y = pad + chartH - (d.balance / maxVal) * chartH;
+      ctx.fillStyle = '#ff6b35';
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Legend
+    ctx.fillStyle = '#ff6b35';
+    ctx.fillRect(W - 200, 10, 12, 12);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('资产增长', W - 184, 21);
+    ctx.fillStyle = '#888';
+    ctx.fillRect(W - 110, 10, 12, 12);
+    ctx.fillStyle = '#aaa';
+    ctx.fillText('累计本金', W - 94, 21);
+
+    document.getElementById('results')!.style.display = 'block';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('calc-btn')!.addEventListener('click', calculate);
+  });
+</script>

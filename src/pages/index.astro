@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import TopicGrid from '../components/TopicGrid.astro';
+import CompoundInterestCalculator from '../components/CompoundInterestCalculator.astro';
+
+const posts = await Astro.glob('../content/blog/*.md');
+const recentPosts = posts
+  .sort((a, b) => new Date(b.frontmatter.date).getTime() - new Date(a.frontmatter.date).getTime())
+  .slice(0, 3);
+---
+
+<BaseLayout
+  title="首页"
+  description="理财有方——陪你拆解财富密码的个人投资理财博客。分享价值投资、指数基金、资产配置等理财知识。"
+>
+  <Hero />
+
+  <!-- Recent Blog Posts -->
+  <div class="section">
+    <h2>最新文章 / LATEST</h2>
+    <div class="blog-list">
+      {recentPosts.map((post) => (
+        <a href={`/blog/${post.file.split('/').pop()?.replace('.md', '')}`} class="blog-card">
+          <h3>{post.frontmatter.title}</h3>
+          <p>{post.frontmatter.description}</p>
+          <div class="meta">
+            {new Date(post.frontmatter.date).toLocaleDateString("zh-CN")} &middot; {post.frontmatter.category}
+          </div>
+          <div class="card-tags">
+            {post.frontmatter.tags.map((t: string) => <span>{t}</span>)}
+          </div>
+        </a>
+      ))}
+    </div>
+    <div style="text-align:center;margin-top:32px;">
+      <a href="/blog" class="btn">查看全部文章</a>
+    </div>
+  </div>
+
+  <TopicGrid />
+
+  <CompoundInterestCalculator />
+</BaseLayout>

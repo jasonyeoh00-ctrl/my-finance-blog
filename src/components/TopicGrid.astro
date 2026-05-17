@@ -1,0 +1,73 @@
+---
+const topics = [
+  { num: "01", title: "股票投资", desc: "价值投资 · 技术分析", slug: "stocks" },
+  { num: "02", title: "基金理财", desc: "指数基金 · 主动基金", slug: "funds" },
+  { num: "03", title: "房产投资", desc: "购房策略 · REITs", slug: "realestate" },
+  { num: "04", title: "风险管理", desc: "保险规划 · 止损策略", slug: "risk" },
+  { num: "05", title: "财务规划", desc: "储蓄计划 · 退休规划", slug: "planning" },
+  { num: "06", title: "宏观经济", desc: "利率 · 通胀 · 政策", slug: "macro" },
+];
+---
+
+<div class="section">
+  <h2>话题分类 / TOPICS</h2>
+  <div class="topics">
+    {topics.map((t) => (
+      <a href={`/blog?tag=${t.slug}`} class="topic-card">
+        <div class="num">{t.num}</div>
+        <h4>{t.title}</h4>
+        <p>{t.desc}</p>
+      </a>
+    ))}
+  </div>
+</div>
+
+<style>
+  .section { max-width: 860px; margin: 0 auto; padding: 80px 20px; }
+  .section h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 48px;
+    padding-left: 16px;
+    border-left: 3px solid var(--accent);
+  }
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+  .topic-card {
+    background: var(--surface);
+    padding: 36px 24px;
+    text-align: center;
+    transition: background 0.2s;
+    text-decoration: none;
+    display: block;
+  }
+  .topic-card:hover { background: #1d1d1d; }
+  .topic-card .num {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--accent);
+    opacity: 0.4;
+    line-height: 1;
+  }
+  .topic-card h4 {
+    font-size: 1rem;
+    margin-top: 8px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .topic-card p {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 640px) {
+    .topics { grid-template-columns: 1fr; }
+  }
+</style>

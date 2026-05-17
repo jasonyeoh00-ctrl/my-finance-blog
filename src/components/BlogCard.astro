@@ -1,0 +1,23 @@
+---
+export interface Props {
+  title: string;
+  description: string;
+  date: string;
+  slug: string;
+  tags: string[];
+  category: string;
+}
+
+const { title, description, date, slug, tags, category } = Astro.props;
+---
+
+<a href={`/blog/${slug}`} class="blog-card">
+  <h3>{title}</h3>
+  <p>{description}</p>
+  <div class="meta">
+    {new Date(date).toLocaleDateString("zh-CN")} &middot; {category}
+  </div>
+  <div class="card-tags">
+    {tags.map((t) => <span>{t}</span>)}
+  </div>
+</a>
